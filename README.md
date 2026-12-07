@@ -231,6 +231,10 @@ Une republication forcée de la même version remplace des fichiers de même nom
 téléversement, un fichier peut ne plus correspondre au SHA-256 du manifeste encore en ligne. L’application vérifie
 l’empreinte et réessaie plus tard ; une nouvelle version d’Overture, elle, a des noms de fichiers nouveaux.
 
+Attention : GitHub désactive les actions planifiées d’un dépôt public sans activité (commit, ticket…) depuis 60 jours,
+et la publication de fichiers ne compte pas comme activité. GitHub prévient alors le propriétaire ; il suffit de
+réactiver l’action dans l’onglet Actions (bouton « Enable workflow »), ou de la lancer à la main.
+
 ## Première construction (2026-12-07, Overture 2026-11-18.0)
 
 Construction complète sur une machine de 4 cœurs (`--threads 4 --memoire 6GB`) :
