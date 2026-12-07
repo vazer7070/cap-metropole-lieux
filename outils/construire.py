@@ -135,11 +135,13 @@ DISTANCE_COTE_M = 1000.0
 PAS_GRILLE_DEG = 0.1
 MARGE_COTE_DEG = 0.015
 
+# {lecture_ign} : date (UTC) de lecture des contours IGN. La couche lue est la plus récente du service
+# (ADMINEXPRESS-COG.LATEST) ; son édition n’est pas lue, seule la date de lecture est connue.
 ATTRIBUTION = (
     "Lieux : Overture Maps Foundation (overturemaps.org), publication {publication} ; "
     "sources et licences par lieu (colonnes sources et licences) : CDLA-Permissive-2.0, Apache-2.0 "
     "(Foursquare : Copyright 2024 Foursquare Labs, Inc., données transformées au schéma Overture) ou CC0-1.0. "
-    "Découpage par département : IGN, ADMIN EXPRESS COG, Licence Ouverte 2.0."
+    "Découpage par département : IGN, ADMIN EXPRESS COG (contours lus le {lecture_ign}), Licence Ouverte 2.0."
 )
 
 COLONNES_LIEU = (
@@ -676,6 +678,17 @@ def preparer_lieu(ligne: tuple, departement: str) -> dict | None:
 # SQLite, gzip, manifeste
 # --------------------------------------------------------------------------------------------------
 
+def attribution(publication: str, lecture_ign: str) -> str:
+    """Texte de meta.attribution : publication Overture et date (AAAA-MM-JJ, UTC) de lecture des contours IGN."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", lecture_ign):
+        raise ValueError("date de lecture des contours IGN attendue au format AAAA-MM-JJ")
+    return ATTRIBUTION.format(publication=publication, lecture_ign=lecture_ign)
+
+
+def date_utc() -> str:
+    return dt.datetime.now(dt.timezone.utc).date().isoformat()
+
+
 def schema_sql() -> list[str]:
     colonnes = ", ".join(f"{nom} {type_}" for nom, type_ in COLONNES_LIEU)
     ordres = [
@@ -794,6 +807,7 @@ def construire(args) -> dict:
             textes.update({code: chemin.read_text(encoding="utf-8")
                            for code, chemin in telecharger_contours(voisins, travail / "contours").items()})
             journal.info("départements voisins chargés pour le rattachement (non écrits) : %s", ",".join(voisins))
+    lecture_ign = date_utc()  # après le dernier téléchargement de contours
 
     con = connexion_duckdb(travail / "travail.duckdb", args.threads, args.memoire, travail / "tmp")
     try:
@@ -855,7 +869,7 @@ def construire(args) -> dict:
         stats[code]["garde"] = stats[code].get("garde", 0) - sans_nom
         stats[code]["fusions"] = fusions
         meta = {"format": str(FORMAT), "overture": publication, "departement": code, "genere": genere,
-                "attribution": ATTRIBUTION.format(publication=publication)}
+                "attribution": attribution(publication, lecture_ign)}
         brut = travail / f"lieux-{code}.sqlite"
         nombre = ecrire_sqlite(brut, lieux, meta)
         fichier = nom_fichier(code, publication)
@@ -879,6 +893,7 @@ def construire(args) -> dict:
         "fichiers_place_lus": nb_fichiers,
         "lieux_lus_emprises": lus,
         "rattachement": par_mode,
+        "contours_ign": {"couche": COUCHE_IGN, "lus_le": lecture_ign},
         "lieux": sum(e["lieux"] for e in entrees.values()),
         "ecartes": totaux_motifs(stats),
         "licences_non_permises": hors_liste,

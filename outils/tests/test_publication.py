@@ -1,6 +1,7 @@
 """Publication : quand reconstruire, quels fichiers retirer, vérification du dossier avant téléversement, textes des
 licences joints et ordre des envois (commande gh simulée)."""
 
+import io
 import json
 import shutil
 import tempfile
@@ -134,7 +135,7 @@ class OrdreDePublicationTest(unittest.TestCase):
         return "{}"
 
     def publier(self):
-        with mock.patch.object(P, "gh", side_effect=self.gh):
+        with mock.patch.object(P, "gh", side_effect=self.gh), mock.patch("sys.stderr", new_callable=io.StringIO):
             P.publier(self.dossier, "vazer7070/cap-metropole-lieux", "lieux")
         return [a for a, _ in self.appels]
 

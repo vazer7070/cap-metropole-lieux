@@ -137,25 +137,6 @@ class LicencesTest(unittest.TestCase):
         self.assertIn("licence_non_permise", K.MOTIFS)
 
 
-def ecrire_places(con, chemin: Path, lignes) -> str:
-    """GeoParquet au schéma des lieux Overture ; lignes : (id, lon, lat, nom, catégorie, hiérarchie, confiance, statut,
-    [(jeu de données, licence)…]). Retourne le chemin du fichier à lire."""
-    con.execute("""CREATE OR REPLACE TEMP TABLE src(id VARCHAR, x DOUBLE, y DOUBLE, nom VARCHAR, cat VARCHAR,
-        hier VARCHAR[], conf DOUBLE, statut VARCHAR, sources STRUCT(property VARCHAR, dataset VARCHAR, license VARCHAR)[])""")
-    for gid, x, y, nom, cat, hier, conf, statut, sources in lignes:
-        con.execute("INSERT INTO src VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    [gid, x, y, nom, cat, list(hier), conf, statut,
-                     [{"property": "", "dataset": d, "license": l} for d, l in sources]])
-    con.execute(f"""COPY (SELECT id, ST_Point(x, y) AS geometry, conf AS confidence,
-            {{'primary': nom}} AS names, {{'primary': cat, 'hierarchy': hier}} AS taxonomy,
-            hier[1] AS basic_category, statut AS operating_status,
-            [{{'freeform': '1 quai du Port', 'locality': 'Marseille', 'postcode': '13002'}}] AS addresses,
-            {{'names': {{'primary': NULL::VARCHAR}}}} AS brand, sources,
-            {{'xmin': x::FLOAT, 'ymin': y::FLOAT, 'xmax': x::FLOAT, 'ymax': y::FLOAT}} AS bbox
-        FROM src) TO '{chemin.as_posix()}' (FORMAT parquet)""")
-    return chemin.as_posix()
-
-
 class LectureOvertureTest(unittest.TestCase):
     """La requête de lecture réelle, sur un petit GeoParquet au schéma des lieux Overture."""
 
@@ -205,7 +186,7 @@ class LectureOvertureTest(unittest.TestCase):
         tech = ("Overture", CDLA)
         hier = ["food_and_drink", "bar"]
         with tempfile.TemporaryDirectory() as dossier:
-            fichier = ecrire_places(con, Path(dossier) / "place.parquet", [
+            fichier = aide.ecrire_places(con, Path(dossier) / "place.parquet", [
                 ("m", 5.37, 43.30, "Bar meta", "bar", hier, 0.9, "open", [("meta", CDLA), tech]),
                 ("f", 5.37, 43.31, "Bar Foursquare", "bar", hier, 0.9, "open", [("Foursquare", "Apache-2.0"), tech]),
                 ("t", 5.37, 43.32, "Bar ATP", "bar", hier, 0.9, None, [("AllThePlaces", "CC0-1.0"), tech]),

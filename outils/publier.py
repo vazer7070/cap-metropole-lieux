@@ -38,7 +38,8 @@ TEXTE = (
     "transformées au schéma Overture). AllThePlaces : CC0-1.0. Licence de chaque lieu : colonne licences, "
     "toujours l’une de ces trois. Textes des licences joints : "
     + ", ".join(f"{licence}.txt" for licence in construire.LICENCES_PERMISES) + ". "
-    "Découpage par département : IGN, ADMIN EXPRESS COG, Licence Ouverte 2.0.\n\n"
+    "Découpage par département : IGN, ADMIN EXPRESS COG (date de lecture des contours dans meta.attribution de "
+    "chaque fichier), Licence Ouverte 2.0.\n\n"
     "Détails : README.md et DONNEES-LICENCES.md du dépôt."
 )
 MOTIF_FICHIER = re.compile(r"^lieux-(?P<dep>[0-9AB]{2,3})-(?P<pub>\d{4}-\d{2}-\d{2}\.\d+)\.sqlite\.gz$")

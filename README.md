@@ -43,8 +43,14 @@ porte le texte à afficher dans `meta.attribution` :
 
 > Lieux : Overture Maps Foundation (overturemaps.org), publication 2026-11-18.0 ; sources et licences par lieu
 > (colonnes sources et licences) : CDLA-Permissive-2.0, Apache-2.0 (Foursquare : Copyright 2024 Foursquare Labs, Inc.,
-> données transformées au schéma Overture) ou CC0-1.0. Découpage par département : IGN, ADMIN EXPRESS COG, Licence
-> Ouverte 2.0.
+> données transformées au schéma Overture) ou CC0-1.0. Découpage par département : IGN, ADMIN EXPRESS COG (contours
+> lus le AAAA-MM-JJ), Licence Ouverte 2.0.
+
+`AAAA-MM-JJ` est la date (UTC) à laquelle la construction a lu les contours de l’IGN, aussi notée dans le bilan
+(`contours_ign`). L’outil lit la couche la plus récente du service (`ADMINEXPRESS-COG.LATEST`) sans lire son édition
+(millésime) : il connaît la date de lecture, pas celle de la dernière mise à jour des contours que demande la Licence
+Ouverte 2.0 (limite connue). Les fichiers publiés le 2026-12-07 portent encore le texte sans date ; la construction
+suivante l’ajoute.
 
 ## Format 1
 
@@ -234,7 +240,7 @@ publié) envoient l’agent `CapMetropole-tools/1.0`.
 
 ```sh
 python3.12 -m venv .venv && .venv/bin/pip install -r outils/requirements.txt
-.venv/bin/python -m unittest discover -s outils/tests            # 67 tests, sans réseau
+.venv/bin/python -m unittest discover -s outils/tests            # 86 tests, sans réseau
 .venv/bin/python outils/construire.py --departements 13,84 --sortie build   # essai court (≈ 30 s)
 .venv/bin/python outils/construire.py --sortie build --bilan bilan.json     # tout le périmètre
 GH_TOKEN=… .venv/bin/python outils/publier.py publier --dossier build        # publication « lieux »
@@ -286,3 +292,8 @@ Première publication : faite par l’action, lancée à la demande le 2026-12-0
 construction complète en 273 s, mêmes comptes qu’ici, puis téléversement en 26 s, `manifest.json` en dernier). Les 101
 fichiers et le manifeste ont été retéléchargés sans authentification depuis les adresses ci-dessus (une redirection 302
 de `github.com` vers `release-assets.githubusercontent.com`) : tailles et SHA-256 conformes au manifeste.
+
+Ajouts postérieurs à cette publication (liste blanche des licences, textes des licences joints, date de lecture des
+contours de l’IGN dans `meta.attribution`) : ils prennent effet à la publication suivante, celle d’une nouvelle
+version d’Overture ou une republication forcée. Jusque-là, la publication « lieux » n’a pas les pièces
+`CDLA-Permissive-2.0.txt`, `Apache-2.0.txt`, `CC0-1.0.txt`, et ses fichiers portent l’attribution sans date.

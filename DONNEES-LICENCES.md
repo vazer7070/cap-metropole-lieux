@@ -83,7 +83,10 @@ Foursquare sont modifiées ici (filtrées, normalisées, fusionnées, converties
 Le rattachement des lieux aux départements utilise les contours officiels de l’IGN (ADMIN EXPRESS COG, couche
 `ADMINEXPRESS-COG.LATEST:departement`, service WFS de la Géoplateforme), sous
 [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Aucune géométrie de l’IGN n’est
-publiée : seul le code du département choisit le fichier où va chaque lieu. Mention : « IGN, ADMIN EXPRESS COG ».
+publiée : seul le code du département choisit le fichier où va chaque lieu. Mention : « IGN, ADMIN EXPRESS COG
+(contours lus le AAAA-MM-JJ) », où AAAA-MM-JJ est la date (UTC) de lecture du service par la construction. L’édition
+(millésime) de la couche n’est pas lue : la date de dernière mise à jour des contours, que demande la Licence Ouverte
+2.0, n’est pas connue de l’outil ; la date de lecture est donnée à la place (limite connue).
 
 ## Attribution à afficher
 
@@ -92,7 +95,7 @@ ces données doit au minimum mentionner :
 
 > Lieux : Overture Maps Foundation (overturemaps.org), sources et licences par lieu : CDLA-Permissive-2.0, Apache-2.0
 > (Foursquare : Copyright 2024 Foursquare Labs, Inc., données transformées au schéma Overture) ou CC0-1.0.
-> Découpage par département : IGN, ADMIN EXPRESS COG, Licence Ouverte 2.0.
+> Découpage par département : IGN, ADMIN EXPRESS COG (contours lus le AAAA-MM-JJ), Licence Ouverte 2.0.
 
 Référence : <https://docs.overturemaps.org/attribution/> (citation « Overture Maps Foundation, overturemaps.org » et
 attributions propres à chaque source).
