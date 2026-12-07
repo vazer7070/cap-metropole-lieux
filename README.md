@@ -251,3 +251,8 @@ Marseille (13, 106 m), la gare de Strasbourg (67, 50 m), la gare de Paris-Gare-d
 Lille-Flandres (59, 76 m), l’hôtel de ville de Bordeaux (33, 13 m) et celui de Saint-Denis (974, 22 m). Non retrouvés
 sous leur nom : l’hôtel de ville de Lyon et le Capitole de Toulouse en tant que mairie (seules la place et les stations
 voisines y figurent) : lacunes d’Overture à cette date.
+
+Première publication : faite par l’action, lancée à la demande le 2026-12-07 sur `ubuntu-latest` (tests, puis
+construction complète en 273 s, mêmes comptes qu’ici, puis téléversement en 26 s, `manifest.json` en dernier). Les 101
+fichiers et le manifeste ont été retéléchargés sans authentification depuis les adresses ci-dessus (une redirection 302
+de `github.com` vers `release-assets.githubusercontent.com`) : tailles et SHA-256 conformes au manifeste.
