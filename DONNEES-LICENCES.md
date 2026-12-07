@@ -45,6 +45,26 @@ un fichier qui en sortirait ; les deux listes sont tenues identiques.
 
 ### Textes des licences
 
+CDLA-Permissive-2.0 (§ 2.1) et Apache-2.0 (§ 4 a) demandent de remettre le texte de la licence avec les données
+partagées. Les trois textes sont donc dans le dossier [`licences/`](licences/) et `outils/publier.py` les joint à
+chaque publication « lieux », avant les fichiers des départements : pièces `CDLA-Permissive-2.0.txt`,
+`Apache-2.0.txt` et `CC0-1.0.txt` (jamais retirées). La publication s’arrête si l’un d’eux manque.
+
+Provenance (aucun texte écrit de mémoire ; ajoutés le 2026-12-07, sans requête vers les sites des licences) :
+
+| Fichier | Source | SHA-256 |
+| --- | --- | --- |
+| `CDLA-Permissive-2.0.txt` | paquet PyPI `licensedcode-data` 33.0.0 (base LicenseDB de ScanCode, AboutCode), fichier `licensedcode/data/licenses/cdla-permissive-2.0.LICENSE`, lu sans être installé ; en-tête YAML de ScanCode retiré, texte inchangé. Identique mot pour mot à la copie de la page SPDX (spdx.org/licenses/CDLA-Permissive-2.0.html) contenue dans le paquet PyPI `spdx-licenses` 0.1.13. | `4531a67d443284d93ffed0803df5b10634aff21c3d77e381f2d48af01d875868` |
+| `Apache-2.0.txt` | copie à l’octet de `/usr/share/common-licenses/Apache-2.0` (paquet Ubuntu `base-files` 13ubuntu10.5). Identique mot pour mot aux copies de `licensedcode-data` 33.0.0 et `spdx` 2.5.1 (PyPI). | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
+| `CC0-1.0.txt` | copie à l’octet de `/usr/share/common-licenses/CC0-1.0` (`base-files` 13ubuntu10.5). Identique mot pour mot à la copie de `licensedcode-data` 33.0.0. | `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499` |
+
+« Mot pour mot » : mêmes mots dans le même ordre, blancs et retours à la ligne mis à part. Le texte
+CDLA-Permissive-2.0 n’a pas été comparé au fichier publié par ses auteurs (dépôt Community-Data-License-Agreements),
+inaccessible ici : sa mise en page (retours à la ligne) peut en différer. `outils/tests/test_publication.py` vérifie
+les empreintes : un texte de licence ne se retouche pas.
+
+Références en ligne :
+
 - CDLA-Permissive-2.0 : <https://cdla.dev/permissive-2-0/>
 - Apache-2.0 : <https://www.apache.org/licenses/LICENSE-2.0>
 - CC0-1.0 : <https://creativecommons.org/publicdomain/zero/1.0/>
@@ -53,7 +73,9 @@ un fichier qui en sortirait ; les deux listes sont tenues identiques.
 
 Avis exigé (Apache-2.0, section 4) : « Data from Foursquare. Copyright 2024 Foursquare Labs, Inc. All rights reserved.
 Available under Apache 2.0. Foursquare data was transformed to the Overture schema. » Le fichier NOTICE de Foursquare
-est référencé par la page d’attribution d’Overture : <https://docs.overturemaps.org/attribution/>. Les données
+est référencé par la page d’attribution d’Overture : <https://docs.overturemaps.org/attribution/> ; il n’est pas
+joint à la publication (aucune copie sûre de ce fichier n’était disponible hors réseau), mais l’avis ci-dessus figure
+dans le texte de la publication « lieux » et dans `meta.attribution` de chaque fichier. Les données
 Foursquare sont modifiées ici (filtrées, normalisées, fusionnées, converties en SQLite) ; le présent dépôt le déclare.
 
 ## Découpage par département

@@ -54,7 +54,7 @@ jobs:
           --travail "$RUNNER_TEMP/travail"
           --bilan "$RUNNER_TEMP/bilan.json"
 
-      - name: Publication (fichiers, puis manifest.json en dernier, puis retrait des anciens)
+      - name: Publication (licences et fichiers, puis manifest.json en dernier, puis retrait des anciens)
         if: steps.etat.outputs.a_faire == 'true'
         run: python outils/publier.py publier --dossier "$RUNNER_TEMP/lieux"
 

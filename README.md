@@ -10,6 +10,8 @@ des pièces de la publication à étiquette fixe **`lieux`** :
 
 - <https://github.com/vazer7070/cap-metropole-lieux/releases/download/lieux/manifest.json>
 - `https://github.com/vazer7070/cap-metropole-lieux/releases/download/lieux/<fichier>` (nom donné par le manifeste)
+- `…/releases/download/lieux/CDLA-Permissive-2.0.txt`, `Apache-2.0.txt`, `CC0-1.0.txt` : textes des licences des
+  données, joints à la publication (copies du dossier [`licences/`](licences/))
 
 Ces adresses répondent par une redirection (302) vers l’hôte de stockage de GitHub
 **`release-assets.githubusercontent.com`** : une application qui restreint ses destinations doit déclarer
@@ -25,9 +27,11 @@ Ces adresses répondent par une redirection (302) vers l’hôte de stockage de 
 | IGN, ADMIN EXPRESS COG (WFS de la Géoplateforme) | contours des départements, pour le rattachement seulement (rien n’est publié) | Licence Ouverte 2.0 |
 | Catalogue STAC d’Overture | dernière publication, emprise des fichiers | (métadonnées) |
 
-La licence de chaque lieu est dans les colonnes `sources` et `licences` du fichier ; détail, comptes et textes des
-licences dans [DONNEES-LICENCES.md](DONNEES-LICENCES.md). Les outils sont sous licence MIT ([LICENSE](LICENSE)), qui ne
-couvre pas les données.
+La licence de chaque lieu est dans les colonnes `sources` et `licences` du fichier, toujours l’une des trois licences
+permises (voir « Licences permises ») ; détail et comptes dans [DONNEES-LICENCES.md](DONNEES-LICENCES.md). Les textes
+de ces licences sont dans [`licences/`](licences/) et joints à chaque publication « lieux » (CDLA-Permissive-2.0
+§ 2.1 et Apache-2.0 § 4 a demandent de remettre le texte avec les données) ; leur provenance est dans
+DONNEES-LICENCES.md. Les outils sont sous licence MIT ([LICENSE](LICENSE)), qui ne couvre pas les données.
 
 ## Attribution
 
@@ -246,7 +250,9 @@ Overture publie une fois par mois, un mercredi (3e ou 4e du mois). L’action `.
 chaque **jeudi à 05:17 UTC** et à la demande (`workflow_dispatch`, case « forcer ») : tests, puis, seulement si la
 dernière version d’Overture n’est pas déjà publiée, construction de tout le périmètre et publication. Elle reconstruit
 donc une fois par mois, le lendemain de la publication d’Overture ; les autres jeudis, elle ne republie rien. Ordre de
-publication : les fichiers, puis `manifest.json` en dernier, puis retrait des fichiers de plus d’une version de retard.
+publication : texte de la publication remis à jour s’il a changé, textes des licences (`licences/`), fichiers des
+départements, puis `manifest.json` en dernier, puis retrait des fichiers de plus d’une version de retard (les textes
+des licences ne sont jamais retirés).
 Une republication forcée de la même version remplace des fichiers de même nom : pendant les quelques minutes du
 téléversement, un fichier peut ne plus correspondre au SHA-256 du manifeste encore en ligne. L’application vérifie
 l’empreinte et réessaie plus tard ; une nouvelle version d’Overture, elle, a des noms de fichiers nouveaux.

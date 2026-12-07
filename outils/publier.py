@@ -2,8 +2,9 @@
 """Publication des fichiers de lieux sur la publication GitHub à étiquette fixe « lieux ».
 
   etat     : compare la dernière publication Overture à celle du manifeste publié ; dit s’il faut reconstruire.
-  publier  : téléverse les fichiers des départements, puis manifest.json EN DERNIER, puis retire les fichiers
-             de plus d’une version de retard (la version précédente reste jusqu’à la suivante, soit un mois environ).
+  publier  : téléverse les textes des licences (dossier licences/), les fichiers des départements, puis
+             manifest.json EN DERNIER, puis retire les fichiers de plus d’une version de retard (la version
+             précédente reste jusqu’à la suivante, soit un mois environ). Le texte de la publication est remis à jour.
 
 Les appels à GitHub passent par la commande gh (GH_TOKEN dans l’action). Aucune donnée de lieu n’est journalisée.
 """
@@ -26,12 +27,17 @@ import construire  # noqa: E402
 DEPOT = "vazer7070/cap-metropole-lieux"
 ETIQUETTE = "lieux"
 TITRE = "Lieux par département"
+# Textes des licences joints à chaque publication (CDLA-Permissive-2.0 § 2.1, Apache-2.0 § 4 a) : un fichier
+# <identifiant SPDX>.txt par licence de construire.LICENCES_PERMISES. Provenance : DONNEES-LICENCES.md.
+DOSSIER_LICENCES = Path(__file__).resolve().parents[1] / "licences"
 TEXTE = (
     "Fichiers de lieux par département (format 1) pour l’application Cap Métropole : un SQLite compressé par "
     "département et manifest.json, publié en dernier.\n\n"
     "Données : Overture Maps Foundation (overturemaps.org). Meta, Microsoft, PinMeTo, Uberall, DAC, OpenTravel, "
     "BrightQuery : CDLA-Permissive-2.0. Foursquare : Apache-2.0 (Copyright 2024 Foursquare Labs, Inc. ; données "
-    "transformées au schéma Overture). AllThePlaces : CC0-1.0. Licence de chaque lieu : colonne licences. "
+    "transformées au schéma Overture). AllThePlaces : CC0-1.0. Licence de chaque lieu : colonne licences, "
+    "toujours l’une de ces trois. Textes des licences joints : "
+    + ", ".join(f"{licence}.txt" for licence in construire.LICENCES_PERMISES) + ". "
     "Découpage par département : IGN, ADMIN EXPRESS COG, Licence Ouverte 2.0.\n\n"
     "Détails : README.md et DONNEES-LICENCES.md du dépôt."
 )
@@ -81,6 +87,15 @@ def verifier_dossier(dossier: Path) -> dict:
     return manif
 
 
+def textes_licences(dossier: Path = DOSSIER_LICENCES) -> list[Path]:
+    """Textes à joindre, un par licence permise (ordre de LICENCES_PERMISES) ; arrêt si l’un manque ou est vide."""
+    chemins = [dossier / f"{licence}.txt" for licence in construire.LICENCES_PERMISES]
+    for chemin in chemins:
+        if not chemin.is_file() or chemin.stat().st_size == 0:
+            raise SystemExit(f"texte de licence absent : {chemin.name}")
+    return chemins
+
+
 def gh(*arguments: str, entree: str | None = None) -> str:
     resultat = subprocess.run(["gh", *arguments], input=entree, capture_output=True, text=True)
     if resultat.returncode != 0:
@@ -107,9 +122,17 @@ def lister_assets(depot: str, identifiant: int) -> list[dict]:
     return [json.loads(ligne) for ligne in sortie.splitlines() if ligne.strip()]
 
 
-def publier(dossier: Path, depot: str, etiquette: str) -> None:
+def publier(dossier: Path, depot: str, etiquette: str, licences: Path = DOSSIER_LICENCES) -> None:
     manif = verifier_dossier(dossier)
+    textes = textes_licences(licences)
     publication = publication_github(depot, etiquette)
+    if publication.get("body") != TEXTE:
+        gh("api", "-X", "PATCH", f"repos/{depot}/releases/{publication['id']}", "--input", "-",
+           entree=json.dumps({"body": TEXTE}))
+        print("texte de la publication mis à jour", file=sys.stderr)
+    # Les textes des licences d’abord : aucun fichier de lieux n’est en ligne sans eux.
+    gh("release", "upload", etiquette, *map(str, textes), "--clobber", "-R", depot)
+    print(f"textes des licences téléversés : {len(textes)}", file=sys.stderr)
     fichiers = [dossier / e["fichier"] for _, e in sorted(manif["departements"].items(),
                                                           key=lambda kv: construire.cle_departement(kv[0]))]
     for debut in range(0, len(fichiers), 10):
