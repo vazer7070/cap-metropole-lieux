@@ -68,4 +68,7 @@ jobs:
           print(f"Overture {b['publication']} : {b['lieux']} lieux, {len(b['departements'])} départements, "
                 f"{o['total'] / 1e6:.1f} Mo (min {o['min'] / 1e6:.2f}, médiane {o['mediane'] / 1e6:.2f}, "
                 f"max {o['max'] / 1e6:.2f}), {b['duree_s']} s.")
+          n = b.get("ecartes", {}).get("licence_non_permise", 0)
+          hors = ", ".join(f"{l} {k}" for l, k in b.get("licences_non_permises", {}).items())
+          print(f"\nLieux écartés pour licence hors liste blanche : {n}" + (f" ({hors})" if hors else "") + ".")
           PY

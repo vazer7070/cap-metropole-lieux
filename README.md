@@ -122,9 +122,29 @@ sur les lieux rattachés au périmètre :
 | `sans_nom` | nom vide (ou vide une fois normalisé) | 1 |
 | `sans_categorie` | `taxonomy.primary` vide | 38 707 |
 | `categorie_exclue` | catégorie exclue (liste ci-dessous) | 209 531 |
+| `licence_non_permise` | une source, entrée technique `Overture` comprise, a une licence hors liste blanche (ci-dessous) ou n’en a pas | — (motif ajouté après cette construction ; 0 lieu publié hors liste) |
 | `confiance` | `confidence` absente ou < 0,40 | 149 896 |
 
 Gardés : 1 469 696, dont 5 705 fusionnés (même `nom_norm` à moins de 30 m) : **1 463 991 lieux publiés**.
+
+Chaque construction écrit ces comptes dans le bilan (`--bilan`) : par département (`departements`, chaque motif
+présent, à 0 s’il ne s’applique pas) et pour tout le périmètre (`ecartes`).
+
+### Licences permises (liste blanche)
+
+Un fichier ne contient que des lieux dont **toutes** les sources sont sous l’une de ces licences (identifiants SPDX
+de `sources[].license`, comparés à l’identique) : `CDLA-Permissive-2.0`, `Apache-2.0`, `CC0-1.0`
+(`LICENCES_PERMISES` dans `outils/construire.py`). Un lieu dont une source porte une autre licence, ou aucune, est
+écarté et compté sous `licence_non_permise` ; le bilan nomme les licences trouvées (`licences_non_permises`), le
+journal et le résumé de l’action le signalent, et la publication mensuelle continue sans ces lieux.
+
+L’application vérifie la même liste (`PlacesPack`) et refuse un fichier qui contiendrait une autre licence (l’ancien
+fichier est gardé). Les deux listes doivent rester identiques : pour accepter une nouvelle licence, l’ajouter aux
+deux endroits, joindre son texte (dossier [`licences/`](licences/)) et compléter l’attribution.
+
+Mesure (2026-11-18.0) : les 101 fichiers publiés n’ont que ces trois licences (lieux portant CDLA-Permissive-2.0 :
+1 194 530 ; Apache-2.0 : 154 936 ; CC0-1.0 : 120 785 ; un lieu peut en porter plusieurs) ; dans l’extrait `sud.parquet` (Bouches-du-Rhône et Vaucluse, 227 115 lieux
+avant tout filtre, entrée technique `Overture` comprise), aucun lieu n’a une autre licence.
 
 ### Confiance minimale : 0,40
 

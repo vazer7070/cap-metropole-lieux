@@ -34,6 +34,15 @@ Overture ajoute à chaque lieu une entrée technique `Overture` (sous CDLA-Permi
 confiance). Elle ne décrit pas l’origine du lieu ; elle n’est pas reprise dans les colonnes `sources` et `licences`,
 mais la contribution d’Overture reste sous CDLA-Permissive-2.0, ce que dit l’attribution.
 
+### Liste blanche
+
+Seules trois licences entrent dans les fichiers : **CDLA-Permissive-2.0, Apache-2.0, CC0-1.0** (identifiants SPDX,
+comparés à l’identique ; `LICENCES_PERMISES` dans `outils/construire.py`). À la construction, un lieu dont une
+source, entrée technique `Overture` comprise, porte une autre licence ou n’en porte aucune est écarté (motif
+`licence_non_permise`) et compté dans le bilan, avec le nom des licences trouvées. La colonne `licences` d’un
+fichier publié ne contient donc que ces trois valeurs. L’application Cap Métropole vérifie la même liste et refuse
+un fichier qui en sortirait ; les deux listes sont tenues identiques.
+
 ### Textes des licences
 
 - CDLA-Permissive-2.0 : <https://cdla.dev/permissive-2-0/>

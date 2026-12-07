@@ -59,6 +59,10 @@ STATUTS_FERMES = ("permanently_closed", "temporarily_closed")
 SOURCE_SEULE_EXCLUE = "BrightQuery"
 # Entrée ajoutée par Overture lui-même (calcul de la confiance) : ce n’est pas une source de lieux.
 SOURCES_TECHNIQUES = ("Overture",)
+# Liste blanche des licences (identifiants SPDX de sources[].license). Un lieu dont une source, entrée technique
+# comprise, porte une autre licence (ou aucune) est écarté et compté (motif licence_non_permise). La même liste est
+# vérifiée par l’application (PlacesPack) : la tenir identique aux deux endroits. Textes joints : dossier licences/.
+LICENCES_PERMISES = ("CDLA-Permissive-2.0", "Apache-2.0", "CC0-1.0")
 
 # Catégories exclues : nœuds de taxonomy.hierarchy (tout le sous-arbre est exclu), sauf CATEGORIES_GARDEES.
 # Règle : on écarte ce qui n’accueille pas de public sur place (service chez le client ou en ligne, entreprise
@@ -161,7 +165,8 @@ INDEX_LIEU = (
 )
 CLES_META = ("format", "overture", "departement", "genere", "attribution")
 
-MOTIFS = ("ferme", "sans_source", "brightquery_seul", "sans_nom", "sans_categorie", "categorie_exclue", "confiance")
+MOTIFS = ("ferme", "sans_source", "brightquery_seul", "sans_nom", "sans_categorie", "categorie_exclue",
+          "licence_non_permise", "confiance")
 
 journal = logging.getLogger("lieux")
 _octets_http = {"stac": 0, "ign": 0}
@@ -241,10 +246,12 @@ def sql_motif(seuil: float = SEUIL_CONFIANCE) -> str:
     """Expression SQL (DuckDB) du motif d’exclusion, NULL si le lieu est gardé.
 
     Colonnes attendues : statut, ds (liste des jeux de données des sources), nom, categorie, hier (taxonomy.hierarchy),
-    confiance. L’ordre des cas fixe le motif compté quand plusieurs s’appliquent.
+    lic (licences des sources, dans l’ordre de ds), confiance. L’ordre des cas fixe le motif compté quand plusieurs
+    s’appliquent.
     """
     techniques = _liste_sql(SOURCES_TECHNIQUES)
     techniques_bq = _liste_sql(SOURCES_TECHNIQUES + (SOURCE_SEULE_EXCLUE,))
+    permises = _liste_sql(LICENCES_PERMISES)
     return f"""CASE
         WHEN statut IN ({", ".join("'" + s + "'" for s in STATUTS_FERMES)}) THEN 'ferme'
         WHEN len(list_filter(coalesce(ds, []), lambda d: d IS NOT NULL AND NOT list_contains({techniques}, d))) = 0
@@ -256,6 +263,8 @@ def sql_motif(seuil: float = SEUIL_CONFIANCE) -> str:
         WHEN list_has_any(list_append(coalesce(hier, []), categorie), {_liste_sql(CATEGORIES_EXCLUES)})
              AND NOT list_has_any(list_append(coalesce(hier, []), categorie), {_liste_sql(CATEGORIES_GARDEES)})
             THEN 'categorie_exclue'
+        WHEN len(list_filter(coalesce(lic, []), lambda l: l IS NULL OR NOT list_contains({permises}, l))) > 0
+            THEN 'licence_non_permise'
         WHEN confiance IS NULL OR confiance < {float(seuil)!r} THEN 'confiance'
         ELSE NULL END"""
 
@@ -504,13 +513,15 @@ def sql_lecture_places(fichiers: list[str], emprise, seuil: float) -> str:
     xmin, ymin, xmax, ymax = (float(v) for v in emprise)
     liste = "[" + ", ".join("'" + f.replace("'", "''") + "'" for f in fichiers) + "]"
     garde = "motif IS NULL"
+    # Les licences d’un lieu écarté pour licence_non_permise restent lues : le bilan nomme les licences hors liste.
     return f"""
         SELECT gid, lon, lat, motif,
                CASE WHEN {garde} THEN nom END nom, CASE WHEN {garde} THEN categorie END categorie,
                CASE WHEN {garde} THEN base END base, CASE WHEN {garde} THEN confiance END confiance,
                CASE WHEN {garde} THEN adresse END adresse, CASE WHEN {garde} THEN commune END commune,
                CASE WHEN {garde} THEN cp END cp, CASE WHEN {garde} THEN marque END marque,
-               CASE WHEN {garde} THEN ds END ds, CASE WHEN {garde} THEN lic END lic
+               CASE WHEN {garde} THEN ds END ds,
+               CASE WHEN {garde} OR motif = 'licence_non_permise' THEN lic END lic
         FROM (
             SELECT *, {sql_motif(seuil)} AS motif FROM (
                 SELECT id AS gid, ST_X(geometry) AS lon, ST_Y(geometry) AS lat,
@@ -524,6 +535,39 @@ def sql_lecture_places(fichiers: list[str], emprise, seuil: float) -> str:
                 WHERE bbox.xmin BETWEEN {xmin} AND {xmax} AND bbox.ymin BETWEEN {ymin} AND {ymax}
             )
         )"""
+
+
+def compter_motifs(con, codes) -> dict[str, dict]:
+    """Rapport de construction, par département de « codes » : lieux gardés (« garde ») et écartés par motif.
+
+    Lit les tables lieu (gid, motif) et rattache (gid, code). Chaque motif de MOTIFS est présent, à 0 s’il ne
+    s’applique à aucun lieu : un motif nouveau ou rare reste visible dans le bilan.
+    """
+    stats: dict[str, dict] = {code: {"garde": 0, **{motif: 0 for motif in MOTIFS}} for code in codes}
+    comptes = con.execute("""SELECT r.code, coalesce(l.motif, 'garde'), count(*) FROM lieu l JOIN rattache r USING (gid)
+        GROUP BY ALL""").fetchall()
+    for code, motif, nombre in comptes:
+        if code in stats:
+            stats[code][motif] = nombre
+    return stats
+
+
+def totaux_motifs(stats: dict[str, dict]) -> dict[str, int]:
+    """Lieux écartés par motif, tous départements de « stats » réunis (ordre de MOTIFS)."""
+    return {motif: sum(compte.get(motif, 0) for compte in stats.values()) for motif in MOTIFS}
+
+
+def licences_hors_liste(con, codes) -> dict[str, int]:
+    """Licences hors liste blanche des lieux écartés pour ce motif et rattachés à « codes » : licence → lieux.
+
+    Une source sans licence est comptée sous « (aucune) ». Un lieu à deux licences hors liste compte pour chacune.
+    """
+    lignes = con.execute(f"""SELECT licence, count(DISTINCT gid) FROM (
+            SELECT l.gid, unnest(l.lic) AS licence FROM lieu l JOIN rattache r USING (gid)
+            WHERE l.motif = 'licence_non_permise' AND list_contains(?, r.code))
+        WHERE licence IS NULL OR NOT list_contains({_liste_sql(LICENCES_PERMISES)}, licence)
+        GROUP BY ALL""", [list(codes)]).fetchall()
+    return dict(sorted(("(aucune)" if licence is None else licence, nombre) for licence, nombre in lignes))
 
 
 def octets_lus_duckdb(con) -> int:
@@ -783,12 +827,14 @@ def construire(args) -> dict:
     journal.info("rattachement : %d par polygone, %d près de la côte (%.0f s)",
                  par_mode.get("polygone", 0), par_mode.get("cote", 0), time.monotonic() - t)
 
-    comptes = con.execute("""SELECT r.code, coalesce(l.motif, 'garde'), count(*) FROM lieu l JOIN rattache r USING (gid)
-        GROUP BY ALL""").fetchall()
-    stats: dict[str, dict] = {code: {} for code in codes}
-    for code, motif, nombre in comptes:
-        if code in stats:
-            stats[code][motif] = nombre
+    stats = compter_motifs(con, codes)
+    hors_liste = licences_hors_liste(con, codes)
+    ecartes = totaux_motifs(stats)
+    journal.info("écartés par motif : %s", ", ".join(f"{motif} {nombre}" for motif, nombre in ecartes.items()))
+    if ecartes["licence_non_permise"]:
+        journal.warning("%d lieux écartés : licence hors liste blanche (%s) ; liste : %s",
+                        ecartes["licence_non_permise"], ", ".join(f"{l} {n}" for l, n in hors_liste.items()),
+                        ", ".join(LICENCES_PERMISES))
 
     entrees: dict[str, dict] = {}
     for code in codes:
@@ -834,6 +880,8 @@ def construire(args) -> dict:
         "lieux_lus_emprises": lus,
         "rattachement": par_mode,
         "lieux": sum(e["lieux"] for e in entrees.values()),
+        "ecartes": totaux_motifs(stats),
+        "licences_non_permises": hors_liste,
         "octets": {"min": tailles[0], "mediane": tailles[len(tailles) // 2] if len(tailles) % 2 else
                    (tailles[len(tailles) // 2 - 1] + tailles[len(tailles) // 2]) // 2,
                    "max": tailles[-1], "total": sum(tailles)},
