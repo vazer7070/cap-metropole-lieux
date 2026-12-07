@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+build/
+travail/
+*.sqlite
+*.sqlite.gz
+manifest.json
